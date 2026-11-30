@@ -15,11 +15,18 @@ function requireAuth(req, res, next) {
   }
 }
 
-function requireAdmin(req, res, next) {
-  if (req.user.role !== 'admin') {
-    return res.status(403).json({ error: 'Admins only' });
-  }
-  next();
+function requireRole(role) {
+  return (req, res, next) => {
+    if (req.user.role !== role) {
+      return res.status(403).json({ error: `Only ${role}s can do this` });
+    }
+    next();
+  };
 }
 
-module.exports = { requireAuth, requireAdmin };
+module.exports = {
+  requireAuth,
+  requireAdmin: requireRole('admin'),
+  requireLecturer: requireRole('lecturer'),
+  requireStudent: requireRole('student'),
+};

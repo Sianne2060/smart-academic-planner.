@@ -14,6 +14,7 @@ import {
   FaUserCheck,
   FaUserGraduate,
   FaChartBar,
+  FaChartLine,
   FaLayerGroup,
 } from "react-icons/fa";
 
@@ -23,6 +24,7 @@ const menuItems = {
     { label: "Assignments", path: "/assignments", icon: FaClipboardList },
     { label: "Tasks", path: "/tasks", icon: FaTasks },
     { label: "Assessments", path: "/assessments", icon: FaFileAlt },
+    { label: "Performance", path: "/performance", icon: FaChartLine },
     { label: "Notifications", path: "/notifications", icon: FaBell },
     { label: "Settings", path: "/settings", icon: FaCog },
   ],
@@ -33,6 +35,7 @@ const menuItems = {
     { label: "Assignments", path: "/assignments", icon: FaClipboardList },
     { label: "My Units", path: "/my-units", icon: FaBook },
     { label: "Assessments", path: "/assessments", icon: FaFileAlt },
+    { label: "Student Performance", path: "/student-performance", icon: FaChartLine },
     { label: "Notifications", path: "/notifications", icon: FaBell },
     { label: "Settings", path: "/settings", icon: FaCog },
   ],

@@ -110,7 +110,9 @@ router.post('/login', async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
-        mustChangePassword: user.must_change_password,
+                mustChangePassword: user.must_change_password,
+        photoUrl: user.photo_url,
+        token,
         token,
       },
     });

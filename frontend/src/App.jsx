@@ -15,6 +15,18 @@ import {
   UnitsPage,
   ReportsPage,
 } from "./pages/Admin";
+import {
+  LecturerClasses,
+  LecturerUnits,
+  LecturerAssignments,
+  LecturerAssessments,
+} from "./pages/lecturer";
+import Settings from "./pages/settings";
+
+function ByRole({ lecturer, student }) {
+  const user = JSON.parse(localStorage.getItem("user"));
+  return user?.role === "lecturer" ? lecturer : student;
+}
 
 function App() {
   return (
@@ -28,22 +40,58 @@ function App() {
 
         <Route element={<Dashboard />}>
           <Route path="/dashboard" element={<DashboardHome />} />
-          <Route path="/classes" element={<h1 className="page-title">Classes</h1>} />
-          <Route path="/assignments" element={<h1 className="page-title">Assignments</h1>} />
-          <Route path="/my-units" element={<h1 className="page-title">My Units</h1>} />
-          <Route path="/assessments" element={<h1 className="page-title">Assessments</h1>} />
+
+          <Route
+            path="/classes"
+            element={<ByRole lecturer={<LecturerClasses />} student={<h1 className="page-title">Classes</h1>} />}
+          />
+          <Route
+            path="/my-units"
+            element={<ByRole lecturer={<LecturerUnits />} student={<h1 className="page-title">My Units</h1>} />}
+          />
+          <Route
+            path="/assignments"
+            element={<ByRole lecturer={<LecturerAssignments />} student={<h1 className="page-title">Assignments</h1>} />}
+          />
+          <Route
+            path="/assessments"
+            element={<ByRole lecturer={<LecturerAssessments />} student={<h1 className="page-title">Assessments</h1>} />}
+          />
           <Route path="/tasks" element={<h1 className="page-title">Tasks</h1>} />
           <Route path="/notifications" element={<h1 className="page-title">Notifications</h1>} />
-          <Route path="/settings" element={<h1 className="page-title">Settings</h1>} />
+          <Route path="/settings" element={<Settings />} />
+
+          <Route
+            path="/student-performance"
+            element={
+              <>
+                <h1 className="page-title">Student Performance</h1>
+                <p className="page-subtitle">
+                  Performance by class, unit and student will appear here once marks are recorded.
+                </p>
+              </>
+            }
+          />
+          <Route
+            path="/performance"
+            element={
+              <>
+                <h1 className="page-title">Performance</h1>
+                <p className="page-subtitle">
+                  Your marks and progress in each unit will appear here once your lecturers record them.
+                </p>
+              </>
+            }
+          />
 
           <Route element={<AdminGuard />}>
-  <Route path="/approvals" element={<ApprovalsPage />} />
-  <Route path="/roster" element={<RosterPage />} />
-  <Route path="/lecturers" element={<LecturersPage />} />
-  <Route path="/manage-classes" element={<ClassesPage />} />
-  <Route path="/manage-units" element={<UnitsPage />} />
-  <Route path="/reports" element={<ReportsPage />} />
-</Route>
+            <Route path="/approvals" element={<ApprovalsPage />} />
+            <Route path="/roster" element={<RosterPage />} />
+            <Route path="/lecturers" element={<LecturersPage />} />
+            <Route path="/manage-classes" element={<ClassesPage />} />
+            <Route path="/manage-units" element={<UnitsPage />} />
+            <Route path="/reports" element={<ReportsPage />} />
+          </Route>
         </Route>
       </Routes>
     </BrowserRouter>

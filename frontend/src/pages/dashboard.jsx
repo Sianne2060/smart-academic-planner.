@@ -185,7 +185,9 @@ function Dashboard() {
 
               <div className="profile-wrapper">
                 <button className="profile-button" onClick={() => setMenuOpen(!menuOpen)}>
-                  <span className="profile-avatar">{initials}</span>
+                 <span className="profile-avatar">
+  {user.photoUrl ? <img src={`http://localhost:5000${user.photoUrl}`} alt="" /> : initials}
+</span>
                   <FaChevronDown className="profile-chevron" />
                 </button>
 
