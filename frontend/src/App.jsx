@@ -14,14 +14,16 @@ import {
   ClassesPage,
   UnitsPage,
   ReportsPage,
-} from "./pages/Admin";
+} from "./pages/admin";
 import {
   LecturerClasses,
   LecturerUnits,
   LecturerAssignments,
   LecturerAssessments,
 } from "./pages/lecturer";
+import { StudentAssignments, StudentTasks, StudentAssessments } from "./pages/student";
 import Settings from "./pages/settings";
+import Notifications from "./pages/notifications";
 
 function ByRole({ lecturer, student }) {
   const user = JSON.parse(localStorage.getItem("user"));
@@ -51,14 +53,14 @@ function App() {
           />
           <Route
             path="/assignments"
-            element={<ByRole lecturer={<LecturerAssignments />} student={<h1 className="page-title">Assignments</h1>} />}
+            element={<ByRole lecturer={<LecturerAssignments />} student={<StudentAssignments />} />}
           />
           <Route
             path="/assessments"
-            element={<ByRole lecturer={<LecturerAssessments />} student={<h1 className="page-title">Assessments</h1>} />}
+            element={<ByRole lecturer={<LecturerAssessments />} student={<StudentAssessments />} />}
           />
-          <Route path="/tasks" element={<h1 className="page-title">Tasks</h1>} />
-          <Route path="/notifications" element={<h1 className="page-title">Notifications</h1>} />
+          <Route path="/tasks" element={<StudentTasks />} />
+          <Route path="/notifications" element={<Notifications />} />
           <Route path="/settings" element={<Settings />} />
 
           <Route

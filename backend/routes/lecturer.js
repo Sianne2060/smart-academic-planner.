@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
 const { requireAuth, requireLecturer } = require('../middleware/auth');
+const { notifyNewTask } = require('../Services/notifications');
 
 router.use(requireAuth, requireLecturer);
 
@@ -110,7 +111,11 @@ router.post('/tasks', async (req, res) => {
       ]
     );
 
-    res.status(201).json({ id: result.rows[0].id, message: 'Posted successfully' });
+        const taskId = result.rows[0].id;
+    res.status(201).json({ id: taskId, message: 'Posted successfully' });
+
+    notifyNewTask(taskId).catch((err) => console.error('Notification error:', err));
+    
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Could not post this' });

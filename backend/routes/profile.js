@@ -40,7 +40,7 @@ function removeFile(photoUrl) {
 router.get('/', async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id, name, email, phone_number, role, student_id, class_group, photo_url
+            `SELECT id, name, email, phone_number, role, student_id, class_group, photo_url, email_reminders
        FROM users WHERE id = $1`,
       [req.user.id]
     );
@@ -127,6 +127,25 @@ router.post('/password', async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Could not change your password' });
+  }
+});
+
+router.put('/preferences', async (req, res) => {
+  const { emailReminders } = req.body;
+
+  if (typeof emailReminders !== 'boolean') {
+    return res.status(400).json({ error: 'Invalid preference' });
+  }
+
+  try {
+    await pool.query('UPDATE users SET email_reminders = $1 WHERE id = $2', [
+      emailReminders,
+      req.user.id,
+    ]);
+    res.json({ emailReminders });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Could not save your preference' });
   }
 });
 

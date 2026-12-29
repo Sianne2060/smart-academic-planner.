@@ -98,7 +98,8 @@ router.delete('/tasks/:id', async (req, res) => {
       return res.status(404).json({ error: 'Task not found' });
     }
 
-    await pool.query('DELETE FROM task_completions WHERE task_id = $1', [req.params.id]);
+       await pool.query('DELETE FROM task_completions WHERE task_id = $1', [req.params.id]);
+    await pool.query('DELETE FROM notifications WHERE task_id = $1', [req.params.id]);
     await pool.query('DELETE FROM tasks WHERE id = $1', [req.params.id]);
 
     res.json({ message: 'Task deleted' });

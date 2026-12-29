@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   FaBell,
@@ -17,7 +17,8 @@ import {
   FaCheckCircle,
 } from "react-icons/fa";
 import Sidebarmenu from "../components/sidebarmenu";
-import { AdminHome } from "./Admin";
+import { AdminHome } from "./admin";
+import { useApiData } from "../api";
 
 // Set to false to hide the made-up sample content and show empty states instead
 const SHOW_SAMPLE_DATA = true;
@@ -130,13 +131,21 @@ function MiniCalendar({ markedDays }) {
 function Dashboard() {
   const user = JSON.parse(localStorage.getItem("user"));
   const [menuOpen, setMenuOpen] = useState(false);
+  const [bellTick, setBellTick] = useState(0);
   const navigate = useNavigate();
   const location = useLocation();
+  const unread = useApiData("/notifications/unread-count", `${location.pathname}:${bellTick}`);
+
+  useEffect(() => {
+    const timer = setInterval(() => setBellTick((n) => n + 1), 60000);
+    return () => clearInterval(timer);
+  }, []);
 
   if (!user) {
     return <Navigate to="/login" replace />;
   }
 
+  const unreadCount = unread.data?.count || 0;
   const isHome = location.pathname === "/dashboard";
 
   const initials = user.name
@@ -172,22 +181,26 @@ function Dashboard() {
 
           {isHome && (
             <div className="topbar-actions">
-              {user.role !== "admin" && (
-                <button
-                  className="icon-button"
-                  onClick={() => navigate("/notifications")}
-                  aria-label="Notifications"
-                >
-                  <FaBell />
-                  {SHOW_SAMPLE_DATA && <span className="bell-badge">3</span>}
-                </button>
-              )}
+              <button
+                className="icon-button"
+                onClick={() => navigate("/notifications")}
+                aria-label="Notifications"
+              >
+                <FaBell />
+                {unreadCount > 0 && (
+                  <span className="bell-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>
+                )}
+              </button>
 
               <div className="profile-wrapper">
                 <button className="profile-button" onClick={() => setMenuOpen(!menuOpen)}>
-                 <span className="profile-avatar">
-  {user.photoUrl ? <img src={`http://localhost:5000${user.photoUrl}`} alt="" /> : initials}
-</span>
+                  <span className="profile-avatar">
+                    {user.photoUrl ? (
+                      <img src={`http://localhost:5000${user.photoUrl}`} alt="" />
+                    ) : (
+                      initials
+                    )}
+                  </span>
                   <FaChevronDown className="profile-chevron" />
                 </button>
 

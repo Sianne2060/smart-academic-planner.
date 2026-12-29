@@ -7,6 +7,9 @@ const lecturerRoutes = require('./routes/lecturer');
 const studentRoutes = require('./routes/student');
 const path = require('path');
 const profileRoutes = require('./routes/profile');
+const cron = require('node-cron');
+const notificationRoutes = require('./routes/notifications');
+const { sendReminders } = require('./Services/notifications');
 
 const app = express();
 app.use(cors());
@@ -17,6 +20,7 @@ app.use('/api/lecturer', lecturerRoutes);
 app.use('/api/student', studentRoutes);
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/api/profile', profileRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 app.get('/api/test', async (req, res) => {
   try {
@@ -30,3 +34,15 @@ app.get('/api/test', async (req, res) => {
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+
+cron.schedule(
+  '0 * * * *',
+  () => {
+    sendReminders().catch((err) => console.error('Reminder job failed:', err));
+  },
+  { timezone: 'Africa/Nairobi' }
+);
+
+setTimeout(() => {
+  sendReminders().catch((err) => console.error('Reminder job failed:', err));
+}, 5000);

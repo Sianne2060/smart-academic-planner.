@@ -48,6 +48,7 @@ const menuItems = {
     { label: "Classes", path: "/manage-classes", icon: FaLayerGroup },
     { label: "Units", path: "/manage-units", icon: FaBook },
     { label: "Reports", path: "/reports", icon: FaChartBar },
+        { label: "Notifications", path: "/notifications", icon: FaBell },
     { label: "Settings", path: "/settings", icon: FaCog },
   ],
 };

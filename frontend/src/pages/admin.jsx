@@ -14,6 +14,7 @@ import {
   FaEdit,
 } from "react-icons/fa";
 
+
 const LEVELS = ["Certificate", "Diploma", "Undergraduate", "Masters", "PhD"];
 
 /* ---------- Helpers shared by all admin pages ---------- */
@@ -462,15 +463,97 @@ export function RosterPage() {
 
 /* ---------- Lecturers ---------- */
 
+const LECTURERS_PER_PAGE = 10;
+
+function Pagination({ page, totalPages, total, pageSize, onChange }) {
+  if (total === 0) return null;
+
+  const first = (page - 1) * pageSize + 1;
+  const last = Math.min(page * pageSize, total);
+
+  const start = Math.max(1, Math.min(page - 2, totalPages - 4));
+  const end = Math.min(totalPages, start + 4);
+  const numbers = [];
+  for (let n = start; n <= end; n++) numbers.push(n);
+
+  return (
+    <div className="pagination">
+      <span className="hint">
+        Showing {first}-{last} of {total}
+      </span>
+
+      {totalPages > 1 && (
+        <div className="page-buttons">
+          <button
+            type="button"
+            className="page-btn"
+            disabled={page === 1}
+            onClick={() => onChange(page - 1)}
+          >
+            Previous
+          </button>
+
+          {numbers.map((n) => (
+            <button
+              type="button"
+              key={n}
+              className={n === page ? "page-btn active" : "page-btn"}
+              onClick={() => onChange(n)}
+            >
+              {n}
+            </button>
+          ))}
+
+          <button
+            type="button"
+            className="page-btn"
+            disabled={page === totalPages}
+            onClick={() => onChange(page + 1)}
+          >
+            Next
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function LecturersPage() {
   const [refresh, setRefresh] = useState(0);
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState([]);
   const [form, setForm] = useState({ firstName: "", lastName: "", email: "", phoneNumber: "" });
   const [message, setMessage] = useState("");
   const [actionError, setActionError] = useState("");
-  const { data, error, loading } = useAdminData("/lecturers", refresh);
+  const { data, error, loading } = useAdminData(
+    `/lecturers?page=${page}&pageSize=${LECTURERS_PER_PAGE}&search=${encodeURIComponent(search)}`,
+    refresh
+  );
+
+  const lecturers = data?.lecturers || [];
+  const total = data?.total || 0;
+  const totalPages = data?.totalPages || 1;
+  const allOnPage = lecturers.length > 0 && lecturers.every((l) => selected.includes(l.id));
+  const chosen = lecturers.filter((l) => selected.includes(l.id));
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
+  };
+
+  const goToPage = (n) => {
+    setPage(n);
+    setSelected([]);
+  };
+
+  const toggleOne = (id) => {
+    setSelected((current) =>
+      current.includes(id) ? current.filter((x) => x !== id) : [...current, id]
+    );
+  };
+
+  const togglePage = () => {
+    setSelected(allOnPage ? [] : lecturers.map((l) => l.id));
   };
 
   const addLecturer = async (e) => {
@@ -488,7 +571,69 @@ export function LecturersPage() {
     }
   };
 
-  const lecturers = data?.lecturers || [];
+  const afterDelete = (removedCount, text) => {
+    setMessage(text);
+    setSelected([]);
+    if (removedCount >= lecturers.length && page > 1) setPage(page - 1);
+    setRefresh((n) => n + 1);
+  };
+
+  const describe = (items) => {
+    const posted = items.reduce((sum, l) => sum + l.tasks_posted, 0);
+    const units = items.reduce((sum, l) => sum + l.units_taught, 0);
+    const notes = [];
+
+    if (posted > 0) {
+      notes.push(
+        `It permanently deletes the ${posted} assignment(s), CAT(s) or exam(s) they posted, and students' records for them.`
+      );
+    }
+    if (units > 0) {
+      notes.push(`${units} unit assignment(s) will be left without a lecturer.`);
+    }
+
+    return notes.join(" ");
+  };
+
+  const removeLecturer = async (l) => {
+    const text = [`Delete ${l.name}?`, describe([l]), "This cannot be undone."]
+      .filter(Boolean)
+      .join(" ");
+    if (!window.confirm(text)) return;
+
+    setMessage("");
+    setActionError("");
+
+    try {
+      await adminRequest("delete", `/lecturers/${l.id}`);
+      afterDelete(1, `${l.name} was deleted.`);
+    } catch (err) {
+      setActionError(handleError(err));
+    }
+  };
+
+  const removeSelected = async () => {
+    const text = [
+      `Delete ${chosen.length} selected lecturer(s)?`,
+      describe(chosen),
+      "This cannot be undone.",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    if (!window.confirm(text)) return;
+
+    setMessage("");
+    setActionError("");
+
+    try {
+      const res = await adminRequest("post", "/lecturers/delete", {
+        ids: chosen.map((l) => l.id),
+      });
+      afterDelete(res.data.deleted, res.data.message + ".");
+    } catch (err) {
+      setActionError(handleError(err));
+    }
+  };
 
   return (
     <div className="panel-stack">
@@ -541,41 +686,98 @@ export function LecturersPage() {
       </div>
 
       <div className="panel">
-        <h3>Lecturers ({lecturers.length})</h3>
+        <div className="toolbar">
+          <h3>Lecturers ({total})</h3>
+
+          <div className="toolbar-actions">
+            {chosen.length > 0 && (
+              <button className="btn btn-danger" onClick={removeSelected}>
+                <FaTrashAlt /> Delete selected ({chosen.length})
+              </button>
+            )}
+            <input
+              className="search-input"
+              placeholder="Search by name or email"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+                setSelected([]);
+              }}
+            />
+          </div>
+        </div>
 
         {loading && <p className="hint">Loading...</p>}
 
-        {!loading && lecturers.length === 0 && <p className="panel-empty">No lecturers yet.</p>}
+        {!loading && lecturers.length === 0 && (
+          <p className="panel-empty">
+            {search ? "No lecturers match your search." : "No lecturers yet."}
+          </p>
+        )}
 
         {lecturers.length > 0 && (
           <div className="table-wrap">
             <table className="data-table">
               <thead>
                 <tr>
+                  <th className="check-cell">
+                    <input
+                      type="checkbox"
+                      checked={allOnPage}
+                      onChange={togglePage}
+                      aria-label="Select all lecturers on this page"
+                    />
+                  </th>
                   <th>Name</th>
                   <th>Email</th>
                   <th>Phone</th>
+                  <th>Units</th>
+                  <th>Posted</th>
                   <th>Added</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {lecturers.map((l) => (
                   <tr key={l.id}>
+                    <td className="check-cell">
+                      <input
+                        type="checkbox"
+                        checked={selected.includes(l.id)}
+                        onChange={() => toggleOne(l.id)}
+                        aria-label={`Select ${l.name}`}
+                      />
+                    </td>
                     <td>{l.name}</td>
                     <td>{l.email}</td>
                     <td>{l.phone_number}</td>
+                    <td>{l.units_taught}</td>
+                    <td>{l.tasks_posted}</td>
                     <td>{new Date(l.created_at).toLocaleDateString("en-GB")}</td>
+                    <td>
+                      <button className="btn btn-danger" onClick={() => removeLecturer(l)}>
+                        <FaTrashAlt /> Delete
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
+
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          pageSize={LECTURERS_PER_PAGE}
+          onChange={goToPage}
+        />
       </div>
     </div>
   );
 }
-
 /* ---------- Classes ---------- */
 
 export function ClassesPage() {

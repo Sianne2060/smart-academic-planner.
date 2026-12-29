@@ -4,6 +4,7 @@ const bcrypt = require('bcrypt');
 const pool = require('../config/db');
 const jwt = require('jsonwebtoken');
 const { requireAuth } = require('../middleware/auth');
+const { notifyAdmins } = require('../Services/notifications');
 
 
 const crypto = require('crypto');
@@ -52,6 +53,10 @@ router.post('/register', async (req, res) => {
       subject: 'Your Smart Academic Planner Account',
       text: `Hello ${firstName.trim()},\n\nYour registration has been received.\n\nTemporary password: ${tempPassword}\n\nYour account is awaiting approval by the administrator. You will be able to log in once it is approved, and we will email you when that happens.`,
     });
+
+        notifyAdmins(
+      `New student registration awaiting approval: ${fullName} (${cleanStudentId}), ${classGroup}.`
+    ).catch((err) => console.error('Admin notification failed:', err));
 
     res.status(201).json({
       user: result.rows[0],
