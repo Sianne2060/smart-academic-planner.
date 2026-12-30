@@ -260,20 +260,43 @@ router.post('/lecturers/delete', async (req, res) => {
 
 router.get('/roster', async (req, res) => {
   try {
+    const search = (req.query.search || '').trim();
+    const like = `%${search}%`;
+    const classFilter = (req.query.class || '').trim();
+    const pageSize = Math.min(Math.max(parseInt(req.query.pageSize, 10) || 10, 1), 100);
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+
+    const filters = `(r.student_id ILIKE $1 OR r.full_name ILIKE $1 OR r.class_group ILIKE $1)
+                     AND ($2::text = '' OR r.class_group = $2::text)`;
+
+    const total = await pool.query(
+      `SELECT COUNT(*)::int AS count FROM student_roster r WHERE ${filters}`,
+      [like, classFilter]
+    );
+
     const result = await pool.query(
       `SELECT r.id, r.student_id, r.full_name, r.class_group,
               (u.id IS NOT NULL) AS registered
        FROM student_roster r
        LEFT JOIN users u ON u.student_id = r.student_id
-       ORDER BY r.class_group, r.full_name`
+       WHERE ${filters}
+       ORDER BY r.class_group, r.full_name
+       LIMIT $3 OFFSET $4`,
+      [like, classFilter, pageSize, (page - 1) * pageSize]
     );
-    res.json({ students: result.rows });
+
+    res.json({
+      students: result.rows,
+      total: total.rows[0].count,
+      page,
+      pageSize,
+      totalPages: Math.max(Math.ceil(total.rows[0].count / pageSize), 1),
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Could not load the roster' });
   }
 });
-
 router.post('/roster', async (req, res) => {
   const { studentId, fullName, classGroup } = req.body;
 
@@ -376,6 +399,21 @@ router.delete('/roster/:id', async (req, res) => {
 
 router.get('/classes', async (req, res) => {
   try {
+    const search = (req.query.search || '').trim();
+    const like = `%${search}%`;
+    const wantsPage = req.query.page !== undefined;
+    const pageSize = Math.min(Math.max(parseInt(req.query.pageSize, 10) || 10, 1), 100);
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+
+    const total = await pool.query(
+      `SELECT COUNT(*)::int AS count FROM classes
+       WHERE name ILIKE $1 OR COALESCE(programme, '') ILIKE $1`,
+      [like]
+    );
+
+    const paging = wantsPage ? 'LIMIT $2 OFFSET $3' : '';
+    const params = wantsPage ? [like, pageSize, (page - 1) * pageSize] : [like];
+
     const result = await pool.query(
       `SELECT c.id, c.name, c.programme,
               (SELECT COUNT(*)::int FROM users u
@@ -384,15 +422,24 @@ router.get('/classes', async (req, res) => {
               (SELECT COUNT(*)::int FROM class_units cu
                  WHERE cu.class_name = c.name) AS units
        FROM classes c
-       ORDER BY c.name`
+       WHERE c.name ILIKE $1 OR COALESCE(c.programme, '') ILIKE $1
+       ORDER BY c.name
+       ${paging}`,
+      params
     );
-    res.json({ classes: result.rows });
+
+    res.json({
+      classes: result.rows,
+      total: total.rows[0].count,
+      page,
+      pageSize,
+      totalPages: Math.max(Math.ceil(total.rows[0].count / pageSize), 1),
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Could not load classes' });
   }
 });
-
 router.post('/classes', async (req, res) => {
   const { name, programme } = req.body;
 

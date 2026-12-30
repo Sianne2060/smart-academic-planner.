@@ -270,16 +270,28 @@ export function ApprovalsPage() {
 
 /* ---------- Student roster ---------- */
 
+const ROSTER_PER_PAGE = 10;
+
 export function RosterPage() {
   const [refresh, setRefresh] = useState(0);
-  const [form, setForm] = useState({ studentId: "", fullName: "", classGroup: "" });
+  const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [classFilter, setClassFilter] = useState("");
+  const [form, setForm] = useState({ studentId: "", fullName: "", classGroup: "" });
   const [message, setMessage] = useState("");
   const [actionError, setActionError] = useState("");
-  const { data, error, loading } = useAdminData("/roster", refresh);
+  const { data, error, loading } = useAdminData(
+    `/roster?page=${page}&pageSize=${ROSTER_PER_PAGE}&search=${encodeURIComponent(
+      search
+    )}&class=${encodeURIComponent(classFilter)}`,
+    refresh
+  );
   const classes = useAdminData("/classes", refresh);
 
   const classList = classes.data?.classes || [];
+  const students = data?.students || [];
+  const total = data?.total || 0;
+  const totalPages = data?.totalPages || 1;
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -309,8 +321,8 @@ export function RosterPage() {
     setActionError("");
 
     try {
-      const students = parseCsv(await file.text());
-      const res = await adminRequest("post", "/roster/import", { students });
+      const rows = parseCsv(await file.text());
+      const res = await adminRequest("post", "/roster/import", { students: rows });
 
       let text = `Imported ${res.data.added} student(s). Skipped ${res.data.skipped} (duplicates, incomplete rows or unknown classes).`;
       if (res.data.unknownClasses?.length) {
@@ -333,15 +345,12 @@ export function RosterPage() {
     try {
       await adminRequest("delete", `/roster/${student.id}`);
       setMessage("Removed from the roster.");
+      if (students.length === 1 && page > 1) setPage(page - 1);
       setRefresh((n) => n + 1);
     } catch (err) {
       setActionError(handleError(err));
     }
   };
-
-  const students = (data?.students || []).filter((s) =>
-    `${s.student_id} ${s.full_name} ${s.class_group}`.toLowerCase().includes(search.toLowerCase())
-  );
 
   return (
     <div className="panel-stack">
@@ -407,18 +416,44 @@ export function RosterPage() {
 
       <div className="panel">
         <div className="toolbar">
-          <h3>Roster ({data?.students.length || 0})</h3>
-          <input
-            className="search-input"
-            placeholder="Search by ID, name or class"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+          <h3>Roster ({total})</h3>
+
+          <div className="toolbar-actions">
+            <select
+              className="search-input"
+              value={classFilter}
+              onChange={(e) => {
+                setClassFilter(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">All classes</option>
+              {classList.map((c) => (
+                <option key={c.id} value={c.name}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+
+            <input
+              className="search-input"
+              placeholder="Search by ID, name or class"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
         </div>
 
         {loading && <p className="hint">Loading...</p>}
 
-        {!loading && students.length === 0 && <p className="panel-empty">No students found.</p>}
+        {!loading && students.length === 0 && (
+          <p className="panel-empty">
+            {search || classFilter ? "No students match your search." : "No students on the roster yet."}
+          </p>
+        )}
 
         {students.length > 0 && (
           <div className="table-wrap">
@@ -456,6 +491,14 @@ export function RosterPage() {
             </table>
           </div>
         )}
+
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          pageSize={ROSTER_PER_PAGE}
+          onChange={setPage}
+        />
       </div>
     </div>
   );
@@ -780,13 +823,24 @@ export function LecturersPage() {
 }
 /* ---------- Classes ---------- */
 
+const CLASSES_PER_PAGE = 10;
+
 export function ClassesPage() {
   const [refresh, setRefresh] = useState(0);
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
   const [form, setForm] = useState({ level: "Diploma", classYear: "", programme: "" });
   const [editing, setEditing] = useState(null);
   const [message, setMessage] = useState("");
   const [actionError, setActionError] = useState("");
-  const { data, error, loading } = useAdminData("/classes", refresh);
+  const { data, error, loading } = useAdminData(
+    `/classes?page=${page}&pageSize=${CLASSES_PER_PAGE}&search=${encodeURIComponent(search)}`,
+    refresh
+  );
+
+  const classes = data?.classes || [];
+  const total = data?.total || 0;
+  const totalPages = data?.totalPages || 1;
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -838,13 +892,12 @@ export function ClassesPage() {
     try {
       await adminRequest("delete", `/classes/${c.id}`);
       setMessage("Class deleted.");
+      if (classes.length === 1 && page > 1) setPage(page - 1);
       setRefresh((n) => n + 1);
     } catch (err) {
       setActionError(handleError(err));
     }
   };
-
-  const classes = data?.classes || [];
 
   return (
     <div className="panel-stack">
@@ -888,11 +941,25 @@ export function ClassesPage() {
       </div>
 
       <div className="panel">
-        <h3>Classes ({classes.length})</h3>
+        <div className="toolbar">
+          <h3>Classes ({total})</h3>
+
+          <input
+            className="search-input"
+            placeholder="Search by class or programme"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+          />
+        </div>
 
         {loading && <p className="hint">Loading...</p>}
 
-        {!loading && classes.length === 0 && <p className="panel-empty">No classes yet.</p>}
+        {!loading && classes.length === 0 && (
+          <p className="panel-empty">{search ? "No classes match your search." : "No classes yet."}</p>
+        )}
 
         {classes.length > 0 && (
           <div className="table-wrap">
@@ -965,6 +1032,14 @@ export function ClassesPage() {
             </table>
           </div>
         )}
+
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          pageSize={CLASSES_PER_PAGE}
+          onChange={setPage}
+        />
       </div>
     </div>
   );
